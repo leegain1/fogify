@@ -1,0 +1,5 @@
+e2e,variant,mean,std
+False,QECO-net,4.61,6.25
+False,QECO-net+,5.93,6.37
+True,QECO-net,7.64,6.25
+True,QECO-net+,9.0,6.4

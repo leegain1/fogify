@@ -1,0 +1,19 @@
+policy,e2e,regret,variant
+Always-Edge1,False,21.11,Always-Edge1
+Always-Edge1,True,21.82,Always-Edge1
+Always-Edge2,False,38.48,Always-Edge2
+Always-Edge2,True,39.24,Always-Edge2
+Always-Local,False,199.67,Always-Local
+Always-Local,True,200.47,Always-Local
+QECO-net s0,False,1.17,QECO-net
+QECO-net s0,True,4.17,QECO-net
+QECO-net s1,False,0.84,QECO-net
+QECO-net s1,True,3.89,QECO-net
+QECO-net s2,False,11.82,QECO-net
+QECO-net s2,True,14.85,QECO-net
+QECO-net+ s0,False,0.55,QECO-net+
+QECO-net+ s0,True,3.6,QECO-net+
+QECO-net+ s1,False,12.96,QECO-net+
+QECO-net+ s1,True,16.07,QECO-net+
+QECO-net+ s2,False,4.27,QECO-net+
+QECO-net+ s2,True,7.32,QECO-net+

@@ -1,0 +1,21 @@
+group,policy,e2e,regret,ci_lo,ci_hi
+S1-S3 1KB,Always-Local,False,175.45,171.45,179.49
+S1-S3 1KB,Always-Local,True,176.4,172.44,180.32
+S1-S3 1KB,Always-Edge1,False,3.32,2.81,3.85
+S1-S3 1KB,Always-Edge1,True,4.11,3.59,4.59
+S1-S3 1KB,Always-Edge2,False,7.52,6.92,8.13
+S1-S3 1KB,Always-Edge2,True,8.31,7.71,8.91
+S1-S3 1KB,Nearest-Edge,False,3.63,2.79,4.48
+S1-S3 1KB,Nearest-Edge,True,4.47,3.72,5.33
+S1-S3 1KB,Model-Greedy,False,1.59,0.96,2.23
+S1-S3 1KB,Model-Greedy,True,2.38,1.73,3.01
+S1-S3 1KB,QECO-orig (open),False,7.5,6.92,8.11
+S1-S3 1KB,QECO-orig (open),True,10.67,10.1,11.25
+S1-S3 1KB,QECO-net (open),False,7.53,6.94,8.18
+S1-S3 1KB,QECO-net (open),True,10.71,10.13,11.32
+S1-S3 1KB,QECO-orig,False,7.5,6.94,8.09
+S1-S3 1KB,QECO-orig,True,10.67,10.09,11.3
+S1-S3 1KB,QECO-net,False,2.7,1.89,3.5
+S1-S3 1KB,QECO-net,True,5.91,5.12,6.71
+S1-S3 1KB,QECO-net+,False,2.08,1.5,2.71
+S1-S3 1KB,QECO-net+,True,5.25,4.65,5.86
