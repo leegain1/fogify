@@ -6,11 +6,19 @@ Phase 6 최종 정리 문서다. 단계별 상세 기록은 [`qeco-fogify/`](qec
 ## 요약
 
 1. 엣지 서버가 로컬보다 약 4~5배 빠른 테스트베드에서, **1KB 작업은 RTT 약 200 ms까지 엣지 서버가 유리**하다.
-2. **256KB 작업은 TCP slow start 때문에 실측 손익분기 RTT가 약 105 ms**이다. 크기 ÷ 대역폭 식이 예측한 약 200 ms의 절반이다. 이 식을 쓰는 시뮬레이터, Model-Greedy, 학습 정책이 모두 같은 이유로 틀렸다. slow start를 끄면 식과 1~3 ms 안으로 맞고 손익분기도 약 200 ms로 돌아와, 원인이 확인됐다 (RQ1).
+2. **256KB 작업은 TCP slow start 때문에 실측 손익분기 RTT가 약 105 ms**이다. 크기 ÷ 대역폭 식이 예측한 약 200 ms의 절반이다 (RQ1).
+   - 이 식을 쓰는 시뮬레이터, Model-Greedy, 학습 정책이 모두 같은 이유로 틀렸다.
+   - 패킷을 보면, 연결이 RTO보다 오래 쉰 작업은 256KB를 2~5번 왕복해 보낸다. slow start를 끄면 1번에 보내고 식과 1~2 ms 안으로 맞는다.
+   - **그래서 손익분기는 작업 간격에 따라 뒤집힌다.** 예: RTT 105에서 간격 0이면 엣지 서버(242 ms), 간격 1000이면 로컬(299 ms)이 빠르다.
 3. 가깝지만 바쁜 엣지 서버(RTT 10)가 멀지만 한가한 엣지 서버(RTT 50)보다 느려지는 CPU 부하는 **약 72%**이다. 모델 예측은 68%로 맞았다. 부하 90%에서 RTT만 보는 Nearest-Edge는 27 ms 손해를 보고, 부하를 보는 정책은 3 ms 손해를 본다 (RQ2, 1KB).
-4. 네트워크·부하를 보는 학습 정책(QECO-net / net+)은 사후 최적 대비 손해 2~3 ms로 규칙 기반 Model-Greedy(1.6~2.6)와 비슷했다. 조건이 실행 중에 바뀌는 S4에서는 **QECO-net+가 1.9 ms로 가장 좋았다** (RQ3).
+4. 네트워크·부하를 보는 학습 정책(QECO-net / net+)은 사후 최적 대비 손해가 1KB 시드 3개 평균 4.2 / 3.0 ms이다. **식 기반 Model-Greedy(1.6 ms)보다 낫지 않았다** (RQ3).
+   - 결정 시간(QECO 3.1 vs 규칙 0.8 ms)까지 넣으면 차이가 더 벌어진다.
+   - 조건이 실행 중에 바뀌는 S4에서도 시드 평균은 Model-Greedy보다 나쁘다 (1KB: 4.6 / 5.9 vs 2.6 ms, 256KB: 22.6 / 11.8 vs 0.5 ms).
+   - Phase 5에서 "S4에서 QECO-net+ 최고(1.9 ms)"는 시드 0 하나의 결과였다.
+   - QECO-net+의 장점은 시드 간 편차가 작다는 것이다 (S1~S3 표준편차 0.9 vs 1.9 ms).
 5. **QECO의 sim-to-real gap이 실측으로 확인됐다.**
-   - 작업 도착 방식이 학습과 실행에서 다르면(open-loop vs closed-loop) 손해가 약 3배가 된다 (7.5 vs 2.7 ms).
+   - 작업 도착 방식이 학습과 실행에서 다르면(open-loop vs closed-loop) 손해가 약 2배가 된다 (7.5 vs 시드 평균 3.0~4.2 ms).
+   - 큰 작업에서는 시뮬레이터가 TCP 동작을 몰라 학습 정책의 손해가 더 커진다 (S4 256KB: 11.8~22.6 vs Model-Greedy 0.5 ms).
    - 원본 QECO 상태(큐 길이만)로는 네트워크 변화를 따라가지 못해 "작업 크기만 보는 고정 규칙"이 된다 (S4 손해 38 ms).
 
 ## 1. 연구 질문
@@ -221,6 +229,14 @@ docker exec -u root fogemulator-ui-1 chown -R 1000:1000 /home/jovyan/examples/qe
 
 ![sim vs testbed](../examples/qeco-fogify/results/P5_sim_vs_testbed.png)
 
+## 4-1. 추가 실험 (논문 개요 반영, [phase5-extra.md](qeco-fogify/phase5-extra.md))
+
+| 실험 | 결과 |
+|---|---|
+| 1. 작업 간격 0 / 200 / 1000 ms × slow start 켬 / 끔 (256KB, RTT 105 / 205), `ss`·`tcpdump`로 확인 | 쉰 시간 > RTO인 작업은 TCT 563 vs 271 ms, 왕복 3 vs 1번. 간격이 약 130 ms를 넘으면 cwnd가 초기화된다(쉰 시간에 직전 작업의 연산·응답 시간도 들어감). 손익분기가 간격에 따라 뒤집힌다 |
+| 2. QECO-net / net+ 시드 3개를 Fogify에서 평가 (1KB S1~S3 + S4), 결정 시간 포함 손해, 95% 신뢰구간 | S1~S3: net 4.2 ± 1.9, net+ 3.0 ± 0.9 ms (Model-Greedy 1.6 [1.0, 2.2]). S4: net 4.6 ± 6.3, net+ 5.9 ± 6.4 ms (Model-Greedy 2.6). 결정 시간 포함 시 Model-Greedy 2.4 vs QECO-net+ 5.2 ms |
+| 3. S4 동적 시나리오 256KB (slow start 켬) | Model-Greedy 0.5, QECO-net+ 11.8, QECO-net 22.6, Nearest-Edge 28.3 ms. 학습 정책은 1KB보다 크게 나빠짐 |
+
 ## 5. 진행 중 발견한 문제
 
 | Phase | 문제 | 처리 |
@@ -235,6 +251,8 @@ docker exec -u root fogemulator-ui-1 chown -R 1000:1000 /home/jovyan/examples/qe
 | 5 | 강제로 끈 stress가 좀비로 남아 실행이 멈췄다. Fogify API로 건 stress는 10~30초 늦게 걸렸다 | 살아 있는 프로세스만 확인. S4에서는 같은 명령을 컨테이너에서 직접 실행 |
 | 5 | 256KB에서 slow start 때문에 엣지 서버가 예측보다 최대 2배 느렸다 | 컨테이너에서 `tcp_slow_start_after_idle = 0`으로 끄고 256KB를 다시 재서 원인 확인 |
 | 5 | 부하 80%는 역전점(72%) 바로 뒤라 Nearest-Edge의 손해가 작았다 (6 ms) | 부하 90% 조건을 추가 (Nearest-Edge 27 ms) |
+| 추가 | 드라이버가 0.5초마다 보내는 RTT 관측 요청이 작업과 같은 연결을 써서, 연결이 쉬는 시간이 0.5초로 제한됐다 | 실험 1에서는 관측을 끄고 쉬는 시간을 정확히 제어함. Phase 5 결과는 이 상태로 잰 것이라고 명시 |
+| 추가 | Phase 5의 "S4에서 QECO-net+ 최고"는 시드 1개 결과였다 | 시드 3개로 다시 평가해 결론을 고침 (실험 2) |
 
 ## 6. 한계와 다음 단계
 
@@ -258,3 +276,4 @@ docker exec -u root fogemulator-ui-1 chown -R 1000:1000 /home/jovyan/examples/qe
 | 4.5 | 측정 방식 바로잡기, CPU 고정 | [phase4_5.md](qeco-fogify/phase4_5.md) |
 | 3.5 | closed-loop 재학습, QECO-net+, 로컬 0.2 CPU | [phase3_5.md](qeco-fogify/phase3_5.md) |
 | 5 | Fogify 비교 실험 S1~S4 | [phase5.md](qeco-fogify/phase5.md) |
+| 5 추가 | 작업 간격 × slow start, QECO 시드 3개, S4 256KB | [phase5-extra.md](qeco-fogify/phase5-extra.md) |
